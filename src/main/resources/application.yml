@@ -1,0 +1,123 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: hospital-appointment
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    serialization:
+      write-dates-as-timestamps: false
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/hospital_appointment?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: Gtc123
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+  # 开启异步
+  task:
+    execution:
+      pool:
+        core-size: 5
+        max-size: 20
+
+
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: Gtc123456
+      database: 0
+      lettuce:
+        pool:
+          max-active: 8
+          max-wait: -1
+          max-idle: 8
+          min-idle: 0
+
+
+# 文件上传配置
+upload:
+  # 头像存储路径
+  avatar-path: D:/2026/hospital-appointment/upload/avatar
+  # 访问域名
+  avatar-domain: http://localhost:8088/upload/avatar
+  # 头像最大大小（2MB）
+  avatar-max-size: 2097152
+
+
+# MyBatis-Plus??
+mybatis-plus:
+  mapper-locations: classpath:/mapper/**/*.xml
+  type-aliases-package: com.hospital.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+#      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# Sa-Token??
+sa-token:
+  token-name: Authorization
+  timeout: 86400
+  active-timeout: -1
+  is-concurrent: true
+  is-share: true
+  token-style: uuid
+  is-log: true
+  token-prefix: Bearer
+
+# 备份配置
+backup:
+  path: ./backup
+
+
+
+# 支付配置
+pay:
+  # 微信支付配置
+#  wechat:
+#    enabled: false  # 开发时先关闭，避免报错
+#    app-id: wx8888888888888888
+#    mch-id: 1600000000
+#    mch-serial-no: YOUR_MERCHANT_SERIAL_NUMBER  # 商户证书序列号
+#    api-key-v3: your-api-key-v3
+#    private-key-path: classpath:cert/wechat/apiclient_key.pem
+#    notify-url: https://your-domain.com/api/pay/wechat/notify
+
+  # 支付宝配置
+  alipay:
+    enabled: false  # 开发时先关闭
+    app-id: 9021000149688589
+    private-key: MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDDrCgOOpaDUgJRaPyS8YDrzYU8hp4FF7zxL/LqB14NCNlZFnq1M1cEFx4c74ZH6IcW2IE8G4zf8yya0Q76rXZzbqr5/rLxGLzCRJWKRyon0rJ+kzsbc/vx6diIdo0i2rjiBpG7UpWTDgaUBxaWfHRTif0VdM3189B1a6+5BR7sy2BZ6H3blYP2lo3HyLNt9euEKbJtjB0NSdbPF5Q6sLAgNjRKXVWPgKFKEtYoSsuU5kUP2axvNGeC+7TpK8iao2ddtaLLYMjsx1h3cwQW10dv+PVIwRMJ9UniE55RlSG08q+aCc+xUmDHQ+8ymGV5jt3b7wadt6uiW3poH8CnPGSJAgMBAAECggEAO3gBHIH16KduCOwNh2NauU/XJJQNRqL2S581BqeCkBeWZxsL5DJcSeP0xPqPJx+mnuziKjB9Wjr/3XWYRdueWmrSD/S20cug4rIReNs0FrJUiV+Z4TgY5Gcb5i2Rq3wqIJe6huIMj4r9uNOGq+nbOOCBSJodVpjpTCaUW3kQ8wo8Mymyh1Y2JhniepV6tf4ACiYzZRssq7cRJ1w628QHtpt2W7dWMoVfnfpnnRIsCe/Jd6dQwCQ+e65KBZdLapfxOFLpCKcfKjwUVKZW0rr22KftxKJ3gSDhiyYlj/a7QARRHsXAXk1ObhKkdPruEKCs5H+GfUyfPQssx64gMaH9GQKBgQDweUCN+7jcizpv7uOR/0W6myDYWvk/Fr69pR5sl2dDroQACjWHmN/pByEUN69ptoMfnPHcn0dCKGyX1gN+ZUmSD7bhvB0UOowutp1C0nY97GSnEi3Fs+wr0naXgXPYHo3Lq8Wv5DsEvFsh1doESzNr7ZB2tddTrb9WkIi1hR1wrwKBgQDQTmTF1TXbuc/wCMJPEPUOLi3Scmv6R2p3jHVi3PVSf8sTE1RGpuvAhXGlq7GNQgyhLRRhNXm/Eq1FEu9QU+WsRoNgYyOguzzaNh69RN7Eho0aQV5fdq0vscrtY5KHoXP2/Xj1uIFih0IfIs/Ey4/Wu4thMD+Z0Sgo1/1aQfEcRwKBgBFoNYwRlKgiS/CeUkrXN6zyXcZLj49JjjUcJr+llgwILfXyxz0xi8PKiFJ2VXRJieRX8AoQXZAkbPfwvgAARPsVuB9PBqvYMR2QioGzymthGUgewMF27LmfWoZNEJ2sWIdNv9mjo8IMAGzKliWJbAd8AuEU+KlOAnO5squxHxhxAoGAGj6WQbqgI4Pgp+xiltWbGmNFEKur4QeYaWF/9KnEGtXQ/yFDT/d94m6tp+Le5t44eyIT3D+BjEpNHFPLZQJ9AFyN9tnmxjxw6UlCTDReIMKXCoTL4BkyrrymxYvzDTWRR8Aduk+5tXE3KncXWEMRZ0uPvvn2OWn5tlOoLvP57ccCgYEAp2VOP7dxb4gdw4d8fUmpHgQVIG5kF6xrnLVI25/QShJ1QqlFUNDxtSNb0Ew9JsZoL+to8LhkTnnA7ZCfaLGcXJvvTj585maWF6NVbccVSbcqkn7jbHScLZ2xg1AnohN+VcVuH5AoArHZULjH/BZL5Yn/DjnJFjkOmkiKzcs354A=
+    alipay-public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAst8FQr6SvaC2cuACZSY5DR2HxWR4RG/WebS/0LNvmeWnoK5/hOT1wgzgKLqzTygfYvyF/WgVZ0gXwGytddQckopaKvh7F2DKfbi9QxwNvmIoPJ/PYFLcg9A3ozBLlHV5adAUpMiK/LW+TjjomqiYZHxn4FpvXxQ/yKlODFbTeNxUgWCiN2HhtiLsaBNrCr9cFygLDRm3M0a7ihYeVh8X+Pruy0qx462MwJUUVnYjgg98mfvXWBrtAlzts0B2XL8iH32e6qdVkFFKXyo9XT3NwymJ7waeC1TecW04yRx99aj0QhtIBoBIIAguZPzGlCyN73uL8B9Ab9+F9rJj1yJJkwIDAQAB
+    notify-url: http://ud626ddf.natappfree.cc/pay/alipay/notify
+    return-url: http://localhost:5173/#/pages/appointment/my-list
+    gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
+    http:
+      connect-timeout: 5000
+      read-timeout: 30000
+    # 正式环境
+    # gateway-url: https://openapi.alipay.com/gateway.do
+
+
+
+
+# Knife4j 配置
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn

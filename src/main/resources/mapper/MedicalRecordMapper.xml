@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.mapper.MedicalRecordMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="RecordResultMap" type="com.hospital.entity.MedicalRecord">
+        <id property="id" column="id"/>
+        <result property="recordNo" column="record_no"/>
+        <result property="appointmentId" column="appointment_id"/>
+        <result property="patientId" column="patient_id"/>
+        <result property="doctorId" column="doctor_id"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="visitDate" column="visit_date"/>
+        <result property="chiefComplaint" column="chief_complaint"/>
+        <result property="presentIllness" column="present_illness"/>
+        <result property="pastHistory" column="past_history"/>
+        <result property="allergyHistory" column="allergy_history"/>
+        <result property="physicalExam" column="physical_exam"/>
+        <result property="diagnosis" column="diagnosis"/>
+        <result property="treatmentPlan" column="treatment_plan"/>
+        <result property="prescription" column="prescription"/>
+        <result property="advice" column="advice"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <!-- 关联字段 -->
+        <result property="patientName" column="patient_name"/>
+        <result property="patientPhone" column="patient_phone"/>
+        <result property="patientIdCard" column="patient_id_card"/>
+        <result property="doctorName" column="doctor_name"/>
+        <result property="deptName" column="dept_name"/>
+        <result property="appointNo" column="appoint_no"/>
+    </resultMap>
+
+    <!-- 通用查询SQL片段 -->
+<!--    <sql id="selectRecordVo">-->
+<!--        SELECT-->
+<!--            mr.*,-->
+<!--            u.real_name as patient_name,-->
+<!--            u.phone as patient_phone,-->
+<!--            u.id_card as patient_id_card,-->
+<!--            d.name as doctor_name,-->
+<!--            dept.name as dept_name,-->
+<!--            a.appoint_no as appoint_no-->
+<!--        FROM medical_record mr-->
+<!--                 LEFT JOIN user u ON mr.patient_id = u.id-->
+<!--                 LEFT JOIN doctor d ON mr.doctor_id = d.id-->
+<!--                 LEFT JOIN department dept ON mr.dept_id = dept.id-->
+<!--                 LEFT JOIN appointment a ON mr.appointment_id = a.id-->
+<!--        WHERE mr.deleted = 0-->
+<!--    </sql>-->
+    <sql id="selectRecordVo">
+        SELECT
+            mr.*,
+            pm.name as patient_name,
+            pm.phone as patient_phone,
+            pm.id_card as patient_id_card,
+            d.name as doctor_name,
+            dept.name as dept_name,
+            a.appoint_no as appoint_no
+        FROM medical_record mr
+                 LEFT JOIN patient_member pm ON mr.patient_id = pm.id
+                 LEFT JOIN doctor d ON mr.doctor_id = d.id
+                 LEFT JOIN department dept ON mr.dept_id = dept.id
+                 LEFT JOIN appointment a ON mr.appointment_id = a.id
+        WHERE mr.deleted = 0
+    </sql>
+
+    <!-- 根据ID查询详情 -->
+    <select id="selectDetailById" resultMap="RecordResultMap">
+        <include refid="selectRecordVo"/>
+        AND mr.id = #{id}
+    </select>
+
+    <!-- 根据预约ID查询 -->
+    <select id="selectByAppointmentId" resultMap="RecordResultMap">
+        <include refid="selectRecordVo"/>
+        AND mr.appointment_id = #{appointmentId}
+    </select>
+
+    <!-- 患者端分页查询 -->
+    <select id="selectPatientRecordPage" resultMap="RecordResultMap">
+        <include refid="selectRecordVo"/>
+        AND mr.patient_id = #{patientId}
+        ORDER BY mr.visit_date DESC, mr.create_time DESC
+    </select>
+
+    <!-- 医生端分页查询 -->
+    <select id="selectDoctorRecordPage" resultMap="RecordResultMap">
+        <include refid="selectRecordVo"/>
+        AND mr.doctor_id = #{doctorId}
+        <if test="patientName != null and patientName != ''">
+            AND u.real_name LIKE CONCAT('%', #{patientName}, '%')
+        </if>
+        ORDER BY mr.visit_date DESC, mr.create_time DESC
+    </select>
+
+    <!-- 管理端分页查询 -->
+    <select id="selectRecordPage" resultMap="RecordResultMap">
+        <include refid="selectRecordVo"/>
+        <if test="patientName != null and patientName != ''">
+            AND u.real_name LIKE CONCAT('%', #{patientName}, '%')
+        </if>
+        <if test="doctorId != null">
+            AND mr.doctor_id = #{doctorId}
+        </if>
+        <if test="deptId != null">
+            AND mr.dept_id = #{deptId}
+        </if>
+        ORDER BY mr.visit_date DESC, mr.create_time DESC
+    </select>
+
+</mapper>

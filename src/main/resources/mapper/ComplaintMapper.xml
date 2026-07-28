@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.mapper.ComplaintMapper">
+
+    <resultMap id="ComplaintResultMap" type="com.hospital.entity.Complaint">
+        <id property="id" column="id"/>
+        <result property="complaintNo" column="complaint_no"/>
+        <result property="patientId" column="patient_id"/>
+        <result property="doctorId" column="doctor_id"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="doctorName" column="doctor_name"/>
+        <result property="deptName" column="dept_name"/>
+        <result property="reason" column="reason"/>
+        <result property="contactPhone" column="contact_phone"/>
+        <result property="isAnonymous" column="is_anonymous"/>
+        <result property="status" column="status"/>
+        <result property="handleResult" column="handle_result"/>
+        <result property="handleBy" column="handle_by"/>
+        <result property="handleTime" column="handle_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="patientName" column="patient_name"/>
+        <result property="handleByName" column="handle_by_name"/>
+    </resultMap>
+
+    <select id="selectComplaintPage" resultMap="ComplaintResultMap">
+        SELECT
+        c.*,
+        CASE WHEN c.is_anonymous = 1 THEN '匿名用户' ELSE u.real_name END as patient_name,
+        h.real_name as handle_by_name
+        FROM complaint c
+        LEFT JOIN user u ON c.patient_id = u.id
+        LEFT JOIN user h ON c.handle_by = h.id
+        WHERE 1=1
+        <if test="status != null">
+            AND c.status = #{status}
+        </if>
+        <if test="doctorId != null">
+            AND c.doctor_id = #{doctorId}
+        </if>
+        ORDER BY
+        CASE WHEN c.status = 0 THEN 0 ELSE 1 END,
+        c.create_time DESC
+    </select>
+</mapper>

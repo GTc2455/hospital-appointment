@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.mapper.StatisticsMapper">
+
+    <!-- 通用结果映射 -->
+    <resultMap id="StatItemMap" type="com.hospital.dto.StatItemVO">
+        <result property="name" column="name"/>
+        <result property="count" column="count"/>
+        <result property="amount" column="amount"/>
+        <result property="score" column="score"/>
+    </resultMap>
+
+    <!-- ==================== 概览统计 ==================== -->
+
+    <select id="countTodayAppointments" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM appointment
+        WHERE DATE(create_time) = CURDATE() AND deleted = 0
+    </select>
+
+    <select id="sumTodayIncome" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(amount), 0)
+        FROM payment_order
+        WHERE DATE(pay_time) = CURDATE() AND status = 1
+    </select>
+
+    <select id="countTotalUsers" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT u.id)
+        FROM user u
+                 LEFT JOIN sys_user_role sur ON u.id = sur.user_id
+                 LEFT JOIN sys_role sr ON sur.role_id = sr.id
+        WHERE u.deleted = 0
+          AND sr.role_code = 'PATIENT'
+    </select>
+
+    <select id="countTotalDoctors" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM doctor
+        WHERE deleted = 0
+    </select>
+
+    <select id="countTotalAppointments" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM appointment
+        WHERE deleted = 0
+    </select>
+
+    <select id="countPendingAppointments" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM appointment
+        WHERE status = 0 AND deleted = 0
+    </select>
+
+    <select id="countPendingComplaints" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM complaint
+        WHERE status = 0
+    </select>
+
+    <!-- 近N天预约趋势 -->
+    <select id="selectAppointmentTrend" resultMap="StatItemMap">
+        SELECT
+            DATE(create_time) as name,
+            COUNT(*) as count
+        FROM appointment
+        WHERE create_time >= DATE_SUB(CURDATE(), INTERVAL #{days} DAY)
+          AND deleted = 0
+        GROUP BY DATE(create_time)
+        ORDER BY name
+    </select>
+
+    <!-- 近N天收入趋势 -->
+    <select id="selectIncomeTrend" resultMap="StatItemMap">
+        SELECT
+            DATE(pay_time) as name,
+            SUM(amount) as amount
+        FROM payment_order
+        WHERE pay_time >= DATE_SUB(CURDATE(), INTERVAL #{days} DAY)
+          AND status = 1
+        GROUP BY DATE(pay_time)
+        ORDER BY name
+    </select>
+
+    <!-- ==================== 预约统计 ==================== -->
+
+    <!-- 预约状态分布 -->
+    <select id="selectAppointmentStatusStats" resultMap="StatItemMap">
+        SELECT
+            CASE status
+                WHEN 0 THEN '待就诊'
+                WHEN 1 THEN '已就诊'
+                WHEN 2 THEN '已取消'
+                WHEN 3 THEN '已过期'
+                ELSE '未知'
+                END as name,
+            COUNT(*) as count
+        FROM appointment
+        WHERE create_time BETWEEN #{startDate} AND #{endDate}
+          AND deleted = 0
+        GROUP BY status
+    </select>
+
+    <!-- 预约时段分布 -->
+    <select id="selectAppointmentPeriodStats" resultMap="StatItemMap">
+        SELECT
+            CASE time_period
+                WHEN 1 THEN '上午'
+                WHEN 2 THEN '下午'
+                ELSE '未知'
+                END as name,
+            COUNT(*) as count
+        FROM appointment
+        WHERE create_time BETWEEN #{startDate} AND #{endDate}
+          AND deleted = 0
+        GROUP BY time_period
+    </select>
+
+    <!-- 每日预约统计 -->
+    <select id="selectDailyAppointmentStats" resultMap="StatItemMap">
+        SELECT
+            DATE(create_time) as name,
+            COUNT(*) as count
+        FROM appointment
+        WHERE create_time BETWEEN #{startDate} AND #{endDate}
+          AND deleted = 0
+        GROUP BY DATE(create_time)
+        ORDER BY name
+    </select>
+
+    <!-- ==================== 收入统计 ==================== -->
+
+    <select id="sumIncome" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(amount), 0)
+        FROM payment_order
+        WHERE pay_time BETWEEN #{startDate} AND #{endDate}
+          AND status = 1
+    </select>
+
+    <select id="sumRefund" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(refund_amount), 0)
+        FROM payment_order
+        WHERE refund_time BETWEEN #{startDate} AND #{endDate}
+          AND status = 2
+    </select>
+
+    <select id="selectDailyIncomeStats" resultMap="StatItemMap">
+        SELECT
+            DATE(pay_time) as name,
+            SUM(amount) as amount
+        FROM payment_order
+        WHERE pay_time BETWEEN #{startDate} AND #{endDate}
+          AND status = 1
+        GROUP BY DATE(pay_time)
+        ORDER BY name
+    </select>
+
+    <!-- ==================== 科室/医生统计 ==================== -->
+
+    <!-- 科室预约排行 -->
+    <select id="selectDeptAppointmentRanking" resultMap="StatItemMap">
+        SELECT
+            d.name as name,
+            COUNT(a.id) as count
+        FROM department d
+            LEFT JOIN appointment a ON d.id = a.dept_id AND a.deleted = 0
+        WHERE d.deleted = 0
+        GROUP BY d.id, d.name
+        ORDER BY count DESC
+    </select>
+
+    <!-- 科室评分统计 -->
+    <select id="selectDeptScoreStats" resultMap="StatItemMap">
+        SELECT
+            d.name as name,
+            ROUND(AVG(e.score), 1) as score,
+            COUNT(e.id) as count
+        FROM department d
+            LEFT JOIN evaluation e ON d.id = e.dept_id AND e.status = 1
+        WHERE d.deleted = 0
+        GROUP BY d.id, d.name
+    </select>
+
+    <!-- 医生预约排行 -->
+    <select id="selectDoctorAppointmentRanking" resultMap="StatItemMap">
+        SELECT
+            CONCAT(doc.name, ' (', dept.name, ')') as name,
+            COUNT(a.id) as count
+        FROM doctor doc
+            LEFT JOIN department dept ON doc.department_id = dept.id
+            LEFT JOIN appointment a ON doc.id = a.doctor_id AND a.deleted = 0
+        WHERE doc.deleted = 0
+        GROUP BY doc.id, doc.name, dept.name
+        ORDER BY count DESC
+            LIMIT #{limit}
+    </select>
+
+    <!-- 医生评分排行 -->
+    <select id="selectDoctorScoreRanking" resultMap="StatItemMap">
+        SELECT
+            doc.name as name,
+            ROUND(AVG(e.score), 1) as score,
+            COUNT(e.id) as count
+        FROM doctor doc
+            LEFT JOIN evaluation e ON doc.id = e.doctor_id AND e.status = 1
+        WHERE doc.deleted = 0
+        GROUP BY doc.id, doc.name
+        HAVING count >= 3
+        ORDER BY score DESC
+            LIMIT #{limit}
+    </select>
+
+</mapper>

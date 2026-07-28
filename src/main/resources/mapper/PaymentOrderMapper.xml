@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.mapper.PaymentOrderMapper">
+
+    <select id="selectMyPaymentPage" resultType="com.hospital.dto.PaymentOrderVO">
+        SELECT
+        po.*,
+        pm.name AS patient_name
+        FROM payment_order po
+        LEFT JOIN patient_member pm ON po.patient_id = pm.id
+        <where>
+            AND pm.user_id = #{userId}
+
+            <if test="status != null">
+                AND po.status = #{status}
+            </if>
+        </where>
+        ORDER BY po.create_time DESC
+    </select>
+
+</mapper>

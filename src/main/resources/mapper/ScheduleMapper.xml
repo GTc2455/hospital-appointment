@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.mapper.ScheduleMapper">
+
+    <resultMap id="ScheduleResultMap" type="com.hospital.entity.Schedule">
+        <id property="id" column="id"/>
+        <result property="doctorId" column="doctor_id"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="scheduleDate" column="schedule_date"/>
+        <result property="timePeriod" column="time_period"/>
+        <result property="totalNum" column="total_num"/>
+        <result property="availableNum" column="available_num"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="doctorName" column="doctor_name"/>
+        <result property="doctorTitle" column="doctor_title"/>
+        <result property="departmentName" column="department_name"/>
+    </resultMap>
+
+    <select id="selectAvailableSchedules" resultMap="ScheduleResultMap">
+        SELECT s.*,
+        d.name as doctor_name,
+        d.title as doctor_title,
+        dept.name as department_name
+        FROM schedule s
+        LEFT JOIN doctor d ON s.doctor_id = d.id
+        LEFT JOIN department dept ON s.dept_id = dept.id
+        WHERE s.deleted = 0
+        AND s.status = 1
+        AND s.available_num > 0
+        AND s.schedule_date >= #{startTime}
+        AND s.schedule_date &lt;= #{endTime}
+        <if test="deptId != null">
+            AND s.dept_id = #{deptId}
+        </if>
+        <if test="doctorId != null">
+            AND s.doctor_id = #{doctorId}
+        </if>
+        ORDER BY s.schedule_date, s.time_period
+    </select>
+
+    <update id="decreaseAvailableNum">
+        UPDATE schedule
+        SET available_num = available_num - 1
+        WHERE id = #{id} AND available_num > 0
+    </update>
+
+    <update id="increaseAvailableNum">
+        UPDATE schedule
+        SET available_num = available_num + 1
+        WHERE id = #{id} AND available_num &lt; total_num
+    </update>
+</mapper>
